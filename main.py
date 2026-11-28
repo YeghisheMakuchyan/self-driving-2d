@@ -29,7 +29,14 @@ class Car:
     def move(self, steer):
         """steer: -1.0 = full left, 0.0 = straight, +1.0 = full right."""
         # TODO Step 7
-        pass
+        steer = max(-1.0, min(1.0, steer))
+
+        self.heading += steer * TURN_RATE
+
+        rad = math.radians(self.heading)
+
+        self.x += math.cos(rad) * self.speed
+        self.y += math.sin(rad) * self.speed
 
     def draw(self, screen):
         rad = math.radians(self.heading)
@@ -150,6 +157,13 @@ def main():
                 elif event.key == pygame.K_r:
                     car = Car(*START)
                     frames_off_line = 0
+
+                elif event.key == pygame.K_UP:
+                    car.speed += 0.5
+                    print("Speed:", car.speed)
+                elif event.key == pygame.K_DOWN:
+                    car.speed = max(0, car.speed - 0.5)
+                    print("Speed:", car.speed)
 
         readings = read_sensors(car, track)
 
