@@ -3,6 +3,7 @@
 
 import math
 import pygame
+import time
 
 # ---------------- Settings ----------------
 
@@ -174,6 +175,11 @@ def main():
     steer = 0.0
     lost_frames = 0
     line_lost = False
+    lap_count = 0
+    last_lap_time = 0.0
+    lap_start_time = time.time()
+    previous_x = car.x
+    previous_y = car.y
 
     running = True
 
@@ -197,6 +203,11 @@ def main():
 
                 elif event.key == pygame.K_r:
                     car = Car(*START)
+                    lap_count = 0
+                    last_lap_time = 0.0
+                    lap_start_time = time.time()
+                    previous_x = car.x
+                    previous_y = car.y
                     lost_frames = 0
                     line_lost = False
                     frames_off_line = 0
@@ -231,7 +242,21 @@ def main():
                 car.speed = 3.0
             else:
                 car.speed = 5.0
+
         car.move(steer)
+
+        if (
+            previous_x < START[0] <= car.x
+            and abs(previous_y - START[1]) < 20
+            and abs(car.y - START[1]) < 20
+        ):
+            current_time = time.time()
+            last_lap_time = current_time - lap_start_time
+            lap_start_time = current_time
+            lap_count += 1
+
+        previous_x = car.x
+        previous_y = car.y
 
         wobble += abs(steer - prev_steer)
         prev_steer = steer
@@ -258,6 +283,8 @@ def main():
                 f"{mode} steer {steer:+.2f} "
                 f"frames off line: {frames_off_line} "
                 f"wobble: {wobble / frames:.3f}"
+                f"laps: {lap_count} "
+                f"last lap: {last_lap_time:.2f}s"
             )
 
         screen.blit(
