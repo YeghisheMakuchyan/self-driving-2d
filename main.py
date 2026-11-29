@@ -19,7 +19,7 @@ TURN_RATE = 4.0
 
 START = (450, 115, 0)
 SENSOR_ANGLES = [-40, -20, 0, 20, 40]
-SENSOR_DISTANCE = 25
+SENSOR_DISTANCE = 60
 KP = 0.05
 
 class Car:
@@ -242,6 +242,7 @@ def main():
                 car.speed = 3.0
             else:
                 car.speed = 5.0
+        
 
         car.move(steer)
 
