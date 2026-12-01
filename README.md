@@ -45,7 +45,7 @@ Although this is a 2D educational simulation, it demonstrates several important 
 
 The following video demonstrates the autonomous vehicle completing three laps around the track using the implemented autonomous driving system.
 
-[Watch the 3-Lap Autonomous Driving Demo](assets/autonomous-driving-demo.mp4)
+[Watch the 3-Lap Autonomous Driving Demo](assets/Screen%20Recording%202026-11-29%20autonomous-driving-demo.mp4.mp4)
 
 ## Project Development
 
