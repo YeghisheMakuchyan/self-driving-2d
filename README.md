@@ -41,6 +41,12 @@ The project follows the fundamental autonomous driving cycle:
 
 Although this is a 2D educational simulation, it demonstrates several important principles used in real autonomous driving systems.
 
+## Demo Video
+
+The following video demonstrates the autonomous vehicle completing three laps around the track using the implemented autonomous driving system.
+
+[Watch the 3-Lap Autonomous Driving Demo](assets/autonomous-driving-demo.mp4)
+
 ## Project Development
 
 The project was developed through several stages.
