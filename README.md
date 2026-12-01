@@ -357,7 +357,7 @@ self-driving-2d/
 The virtual environment (`venv/`) is created locally and excluded from the GitHub repository using `.gitignore`.
 
 ---
-#### Project Documentation
+## Project Documentation
 
 This project was developed as part of a two-week autonomous driving internship.
 
