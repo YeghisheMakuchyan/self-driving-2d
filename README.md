@@ -1,5 +1,4 @@
 
-
 # Self-Driving 2D
 ### Autonomous Vehicle Simulation with Python and Pygame
 
@@ -43,15 +42,21 @@ The project follows the fundamental autonomous driving cycle:
 
 Although this is a 2D educational simulation, it demonstrates several important principles used in real autonomous driving systems.
 
-## Demo Video
+## Project Demonstrations
 
-The following video demonstrates the autonomous vehicle completing three laps around the track using the implemented autonomous driving system.
+The following videos showcase the development and final capabilities of the autonomous driving simulation, from basic autonomous navigation to the completed system.
+
+### 1. Autonomous Driving – Three-Lap Test
+
+This demonstration shows the vehicle autonomously completing three consecutive laps around the track using its sensor-based line-following system.
 
 https://github.com/user-attachments/assets/9adc75d0-57ca-4ae9-a48f-374b86113782
 
-## Project Development
+### 2. Final Autonomous Driving System
 
-The project was developed through several stages.
+The final demonstration showcases the completed project and its key improvements, including five virtual line sensors, proportional steering control, adaptive speed adjustment, line-loss detection, emergency stopping, lap counting, and lap timing.
+
+https://github.com/user-attachments/assets/a8a8d598-09d8-487d-a391-7cc38c88980d
 
 ### 1. Environment Setup
 
