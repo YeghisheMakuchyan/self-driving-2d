@@ -58,6 +58,7 @@ https://github.com/user-attachments/assets/9adc75d0-57ca-4ae9-a48f-374b86113782
 The final demonstration showcases the completed project and its key improvements, including five virtual line sensors, proportional steering control, adaptive speed adjustment, line-loss detection, emergency stopping, lap counting, and lap timing.
 
 https://github.com/user-attachments/assets/a8a8d598-09d8-487d-a391-7cc38c88980d
+## Project Development
 
 ### 1. Environment Setup
 
@@ -321,21 +322,6 @@ venv\Scripts\activate
 ```bash
 pip install -r requirements.txt
 ```
-
-### 3. Activate the virtual environment
-
-Windows:
-
-```bash
-venv\Scripts\activate
-```
-
-### 4. Install dependencies
-
-```bash
-pip install pygame
-```
-
 ---
 
 ## Running the Project
