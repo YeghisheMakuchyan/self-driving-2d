@@ -319,6 +319,20 @@ venv\Scripts\activate
 ### 4. Install dependencies
 
 ```bash
+pip install -r requirements.txt
+```
+
+### 3. Activate the virtual environment
+
+Windows:
+
+```bash
+venv\Scripts\activate
+```
+
+### 4. Install dependencies
+
+```bash
 pip install pygame
 ```
 
