@@ -1,3 +1,5 @@
+
+
 # Self-Driving 2D
 ### Autonomous Vehicle Simulation with Python and Pygame
 
@@ -45,7 +47,7 @@ Although this is a 2D educational simulation, it demonstrates several important 
 
 The following video demonstrates the autonomous vehicle completing three laps around the track using the implemented autonomous driving system.
 
-[Watch the 3-Lap Autonomous Driving Demo](assets/Screen%20Recording%202026-11-29%20autonomous-driving-demo.mp4.mp4)
+https://github.com/user-attachments/assets/9adc75d0-57ca-4ae9-a48f-374b86113782
 
 ## Project Development
 
