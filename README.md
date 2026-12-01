@@ -21,6 +21,7 @@ The project was developed step by step, starting with manual vehicle movement an
 - [Installation](#installation)
 - [Running the Project](#running-the-project)
 - [Project Structure](#project-structure)
+- [Project Documentation](#project-documentation)
 - [Technologies](#technologies)
 - [Limitations](#limitations)
 
@@ -333,17 +334,41 @@ python main.py
 
 ---
 
+
 ## Project Structure
 
 ```text
 self-driving-2d/
 │
+├── assets/
+│   └── demo videos
+│
+├── docs/
+│   ├── Week-1-Autonomous-Driving-Research.pdf
+│   ├── Week-2-Make-a-Car-Drive-Itself.pdf
+│   └── README.md
+│
 ├── main.py
-└── README.md
+├── README.md
+├── requirements.txt
+└── .gitignore
 ```
 
-The virtual environment is created locally and is not included in the GitHub repository.
+The virtual environment (`venv/`) is created locally and excluded from the GitHub repository using `.gitignore`.
 
+---
+#### Project Documentation
+
+This project was developed as part of a two-week autonomous driving internship.
+
+The documentation is available below:
+
+- [Week 1 – Autonomous Driving Research](docs/Week-1-Autonomous-Driving-Research.pdf)
+- [Week 2 – Make a Car Drive Itself](docs/Week-2-Make-a-Car-Drive-Itself.pdf)
+
+Week 1 covers autonomous driving concepts, sensors, perception, planning, and existing autonomous driving systems.
+
+Week 2 documents the implementation of the 2D self-driving car, including sensor-based line detection, steering control, safety mechanisms, and performance experiments.
 ---
 
 ## Technologies
