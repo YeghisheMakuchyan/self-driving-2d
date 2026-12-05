@@ -19,8 +19,8 @@ TURN_RATE = 4.0
 
 START = (450, 115, 0)
 SENSOR_ANGLES = [-40, -20, 0, 20, 40]
-SENSOR_DISTANCE = 60
-KP = 0.05
+SENSOR_DISTANCE = 40
+KP = 0.025
 
 class Car:
     def __init__(self, x, y, heading):
@@ -64,17 +64,131 @@ class Car:
         )
 
 
+
+def get_track_points():
+    """Generate the racing circuit coordinates."""
+
+    points = [
+        (450, 115), (620, 115), (735, 125),
+        (800, 175), (820, 235), (790, 290),
+        (740, 325), (675, 325), (625, 295),
+        (590, 255), (550, 245), (515, 265),
+        (495, 310), (485, 365), (455, 415),
+        (405, 450), (340, 465), (280, 450),
+        (230, 415), (195, 365), (180, 305),
+        (190, 250), (220, 215), (270, 200),
+        (320, 210), (365, 235), (405, 225),
+        (430, 195), (440, 155), (420, 125),
+        (370, 105), (310, 100), (245, 110),
+        (180, 130), (125, 125), (90, 95),
+        (90, 60), (130, 40), (195, 45),
+        (265, 65), (345, 90),
+    ]
+
+    smooth_points = []
+    steps = 15
+    count = len(points)
+
+    for i in range(count):
+        p0 = points[(i - 1) % count]
+        p1 = points[i]
+        p2 = points[(i + 1) % count]
+        p3 = points[(i + 2) % count]
+
+        for step in range(steps):
+            t = step / steps
+            t2 = t * t
+            t3 = t2 * t
+
+            x = 0.5 * (
+                2 * p1[0]
+                + (-p0[0] + p2[0]) * t
+                + (2*p0[0] - 5*p1[0] + 4*p2[0] - p3[0]) * t2
+                + (-p0[0] + 3*p1[0] - 3*p2[0] + p3[0]) * t3
+            )
+
+            y = 0.5 * (
+                2 * p1[1]
+                + (-p0[1] + p2[1]) * t
+                + (2*p0[1] - 5*p1[1] + 4*p2[1] - p3[1]) * t2
+                + (-p0[1] + 3*p1[1] - 3*p2[1] + p3[1]) * t3
+            )
+
+            smooth_points.append((int(x), int(y)))
+
+    return smooth_points
+
+
 def make_track():
-    """Draw the track once on its own surface, so sensors can read it."""
+    """Create the logical track used by the sensors."""
 
     track = pygame.Surface((WIDTH, HEIGHT))
     track.fill(BG_COLOR)
 
-    pygame.draw.ellipse(
-        track, LINE_COLOR, (100, 100, 700, 400), 30
+    smooth_points = get_track_points()
+
+    pygame.draw.lines(
+        track, LINE_COLOR, True, smooth_points, 36
     )
 
+    for point in smooth_points:
+        pygame.draw.circle(track, LINE_COLOR, point, 18)
+
     return track
+
+def make_visual_track():
+    """Create the visual racing circuit."""
+
+    visual = pygame.Surface((WIDTH, HEIGHT))
+
+    GRASS = (76, 145, 70)
+    ROAD_BORDER = (220, 220, 210)
+    ASPHALT = (65, 68, 72)
+    WHITE = (245, 245, 245)
+
+    visual.fill(GRASS)
+
+    smooth_points = get_track_points()
+
+    # Outer road border
+    pygame.draw.lines(
+        visual,
+        ROAD_BORDER,
+        True,
+        smooth_points,
+        54
+    )
+
+    for point in smooth_points:
+        pygame.draw.circle(visual, ROAD_BORDER, point, 27)
+
+    # Asphalt surface
+    pygame.draw.lines(
+        visual,
+        ASPHALT,
+        True,
+        smooth_points,
+        44
+    )
+
+    for point in smooth_points:
+        pygame.draw.circle(visual, ASPHALT, point, 22)
+
+    # Dashed center line
+    for i in range(0, len(smooth_points), 30):
+        segment = smooth_points[i:i + 12]
+
+        if len(segment) > 1:
+            pygame.draw.lines(
+                visual,
+                WHITE,
+                False,
+                segment,
+                2
+            )
+
+    return visual
+
 
 
 # ---------------- SENSE ----------------
@@ -108,8 +222,9 @@ def read_sensors(car, track):
 
 # ---------------- THINK ----------------
 last_steer = 0.0
+
 def brain(readings):
-    """Turn sensor readings into a steering value from -1.0 to +1.0."""
+    """Turn sensor readings into a steering value."""
     global last_steer
 
     seen = [
@@ -118,19 +233,66 @@ def brain(readings):
         if on
     ]
 
-    # Եթե ոչ մի սենսոր գիծը չի տեսնում, պահում ենք նախորդ ղեկի արժեքը։
     if not seen:
         return last_steer
 
-    # Հաշվում ենք տեսնող սենսորների միջին անկյունը։
     error = sum(seen) / len(seen)
 
-    # Շեղման չափը բազմապատկում ենք KP-ով՝ ղեկի արժեքը ստանալու համար։
-    last_steer = KP * error 
-
-
+    last_steer = KP * error
 
     return last_steer
+
+def find_nearest_path_index(car, path_points, last_index):
+    """Find the nearest path point while preserving forward progress."""
+
+    best_index = last_index
+    best_distance = float("inf")
+
+    count = len(path_points)
+
+    for offset in range(30):
+        index = (last_index + offset) % count
+        px, py = path_points[index]
+
+        distance = math.hypot(
+            px - car.x,
+            py - car.y
+        )
+
+        if distance < best_distance:
+            best_distance = distance
+            best_index = index
+
+    return best_index
+
+def get_lookahead_point(path_points, nearest_index, lookahead=25):
+    """Select a point ahead on the track."""
+
+    target_index = (
+        nearest_index + lookahead
+    ) % len(path_points)
+
+    return path_points[target_index]
+
+def calculate_steering(car, target):
+    """Calculate steering toward the look-ahead target."""
+
+    target_x, target_y = target
+
+    desired_heading = math.degrees(
+        math.atan2(
+            target_y - car.y,
+            target_x - car.x
+        )
+    )
+
+    angle_error = (
+        desired_heading - car.heading + 180
+    ) % 360 - 180
+
+    steer = angle_error / 60.0
+
+    return max(-1.0, min(1.0, steer))
 
 
 # ---------------- Manual driving ----------------
@@ -168,6 +330,9 @@ def main():
     font = pygame.font.SysFont(None, 26)
 
     track = make_track()
+    visual_track = make_visual_track()
+    path_points = get_track_points()
+    last_path_index = 0
     car = Car(*START)
 
     autopilot = False
@@ -201,8 +366,13 @@ def main():
                 elif event.key == pygame.K_a:
                     autopilot = not autopilot
 
+                    if autopilot:
+                        lost_frames = 0
+                        line_lost = False
+
                 elif event.key == pygame.K_r:
                     car = Car(*START)
+                    last_path_index = 0
                     lap_count = 0
                     last_lap_time = 0.0
                     lap_start_time = time.time()
@@ -221,8 +391,15 @@ def main():
                 elif event.key == pygame.K_DOWN:
                     car.speed = max(0, car.speed - 0.5)
                     print("Speed:", car.speed)
+        if autopilot:
+            last_path_index = find_nearest_path_index(
+                car,
+                path_points,
+                last_path_index
+            )
 
         readings = read_sensors(car, track)
+        
         if autopilot and not any(readings):
             lost_frames += 1
         else:
@@ -232,13 +409,25 @@ def main():
             line_lost = True
             car.speed = 0.0
 
-        steer = (
-            brain(readings)
-            if autopilot
-            else keyboard_steer()
-        )
+        if autopilot:
+            target = get_lookahead_point(
+                path_points,
+                last_path_index,
+                lookahead=15
+            )
+
+            steer = calculate_steering(car, target)
+
+            pygame.draw.circle(
+                screen,
+                (255, 0, 255),
+                (int(target[0]), int(target[1])),
+                7
+            )
+        else:
+            steer = keyboard_steer()
         if autopilot and not line_lost:
-            if abs(steer) > 0.15:
+            if abs(steer) > 0.35:
                 car.speed = 3.0
             else:
                 car.speed = 5.0
@@ -266,7 +455,24 @@ def main():
         if not on_line(track, car.x, car.y):
             frames_off_line += 1
 
-        screen.blit(track, (0, 0))
+        screen.blit(visual_track, (0, 0))
+        if autopilot:
+            pygame.draw.circle(
+                screen,
+                (255, 0, 255),
+                (int(target[0]), int(target[1])),
+                7
+            )
+        for angle, point, reading in zip(
+                    SENSOR_ANGLES, sensor_points(car), readings
+                ):
+                    color = (0, 255, 0) if reading else (255, 0, 0)
+                    pygame.draw.circle(
+                        screen,
+                        color,
+                        (int(point[0]), int(point[1])),
+                        5
+                    )
 
         car.draw(screen)
 
@@ -277,35 +483,36 @@ def main():
 
         mode = "AUTOPILOT" if autopilot else "MANUAL"
 
-        if line_lost:
-            text = "LINE LOST: STOPPED"
-        else:
-            text = (
-                f"{mode} steer {steer:+.2f} "
-                f"frames off line: {frames_off_line} "
-                f"wobble: {wobble / frames:.3f}"
-                f"laps: {lap_count} "
-                f"last lap: {last_lap_time:.2f}s"
-            )
+        average_wobble = wobble / max(frames, 1)
 
-        screen.blit(
-            font.render(text, True, (20, 20, 20)),
-            (12, 12)
-        )
+        status = "LINE LOST: STOPPED" if line_lost else mode
+
+        hud_lines = [
+            status,
+            f"Steer: {steer:+.2f} | Frames off line: {frames_off_line}",
+            f"Average Wobble: {average_wobble:.3f} | Laps: {lap_count}",
+            f"Last lap: {last_lap_time:.2f}s"
+        ]
+
+        for i, line in enumerate(hud_lines):
+            screen.blit(
+                font.render(line, True, (20, 20, 20)),
+                (12, 12 + i * 24)
+            )
 
         screen.blit(
             font.render(
                 "[A] autopilot [R] reset [Esc] quit",
                 True,
-                (90, 90, 90)
+                (245, 245, 245)
             ),
-            (12, 36)
+            (12, 112)
         )
 
         pygame.display.flip()
         clock.tick(FPS)
 
-    pygame.quit()
+pygame.quit()
 
 
 if __name__ == "__main__":
