@@ -21,6 +21,8 @@ START = (450, 115, 0)
 SENSOR_ANGLES = [-40, -20, 0, 20, 40]
 SENSOR_DISTANCE = 40
 KP = 0.025
+OBSTACLE_COLOR = (220, 40, 40)
+OBSTACLE_RADIUS = 12
 
 class Car:
     def __init__(self, x, y, heading):
@@ -128,11 +130,11 @@ def make_track():
     smooth_points = get_track_points()
 
     pygame.draw.lines(
-        track, LINE_COLOR, True, smooth_points, 36
+        track, LINE_COLOR, True, smooth_points, 56
     )
 
     for point in smooth_points:
-        pygame.draw.circle(track, LINE_COLOR, point, 18)
+        pygame.draw.circle(track, LINE_COLOR, point, 28)
 
     return track
 
@@ -156,11 +158,11 @@ def make_visual_track():
         ROAD_BORDER,
         True,
         smooth_points,
-        54
+        74
     )
 
     for point in smooth_points:
-        pygame.draw.circle(visual, ROAD_BORDER, point, 27)
+        pygame.draw.circle(visual, ROAD_BORDER, point, 37)
 
     # Asphalt surface
     pygame.draw.lines(
@@ -168,11 +170,11 @@ def make_visual_track():
         ASPHALT,
         True,
         smooth_points,
-        44
+        64
     )
 
     for point in smooth_points:
-        pygame.draw.circle(visual, ASPHALT, point, 22)
+        pygame.draw.circle(visual, ASPHALT, point, 32)
 
     # Dashed center line
     for i in range(0, len(smooth_points), 30):
@@ -188,6 +190,58 @@ def make_visual_track():
             )
 
     return visual
+
+def create_obstacle(x, y):
+    """Create an obstacle at the given position."""
+    return {
+        "x": x,
+        "y": y,
+        "radius": OBSTACLE_RADIUS
+    }
+def detect_obstacle(car, obstacles, detection_distance=90):
+    """Detect an obstacle in front of the car."""
+
+    for obstacle in obstacles:
+        distance = math.hypot(
+            obstacle["x"] - car.x,
+            obstacle["y"] - car.y
+        )
+        angle_to_obstacle = math.degrees(
+            math.atan2(
+                obstacle["y"] - car.y,
+                obstacle["x"] - car.x
+            )
+        )
+
+        angle_difference = (
+            angle_to_obstacle - car.heading + 180
+        ) % 360 - 180
+
+        if (
+            distance <= detection_distance + obstacle["radius"]
+            and abs(angle_difference) < 45
+        ):
+            return obstacle
+
+    return None
+def avoid_obstacle(car, obstacle):
+    """Choose a smooth steering direction to avoid an obstacle."""
+
+    obstacle_angle = math.degrees(
+        math.atan2(
+            obstacle["y"] - car.y,
+            obstacle["x"] - car.x
+        )
+    )
+
+    angle_difference = (
+        obstacle_angle - car.heading + 180
+    ) % 360 - 180
+
+    if angle_difference >= 0:
+        return -0.6
+
+    return 0.6
 
 
 
@@ -332,10 +386,17 @@ def main():
     track = make_track()
     visual_track = make_visual_track()
     path_points = get_track_points()
+    obstacles = [
+        create_obstacle(620, 115)
+    ]
     last_path_index = 0
     car = Car(*START)
 
     autopilot = False
+    obstacle_state = "NORMAL"
+    avoid_direction = 0.0
+    active_obstacle = None
+    avoid_heading = 0.0
     frames_off_line = 0
     steer = 0.0
     lost_frames = 0
@@ -380,6 +441,10 @@ def main():
                     previous_y = car.y
                     lost_frames = 0
                     line_lost = False
+                    obstacle_state = "NORMAL"
+                    active_obstacle = None
+                    avoid_direction = 0.0
+                    avoid_heading = 0.0
                     frames_off_line = 0
                     wobble = 0.0
                     prev_steer = 0.0
@@ -399,8 +464,16 @@ def main():
             )
 
         readings = read_sensors(car, track)
+        detected_obstacle = detect_obstacle(car, obstacles)
+
+        if detected_obstacle:
+            print("OBSTACLE DETECTED!")
         
-        if autopilot and not any(readings):
+        if (
+            autopilot
+            and obstacle_state == "NORMAL"
+            and not any(readings)
+        ):
             lost_frames += 1
         else:
             lost_frames = 0
@@ -409,21 +482,80 @@ def main():
             line_lost = True
             car.speed = 0.0
 
+        target = None
         if autopilot:
-            target = get_lookahead_point(
-                path_points,
-                last_path_index,
-                lookahead=15
-            )
+            if detected_obstacle and obstacle_state == "NORMAL":
+                obstacle_state = "AVOIDING"
+                active_obstacle = detected_obstacle
+                avoid_heading = car.heading
 
-            steer = calculate_steering(car, target)
+                obstacle_angle = math.degrees(
+                    math.atan2(
+                        detected_obstacle["y"] - car.y,
+                        detected_obstacle["x"] - car.x
+                    )
+                )
 
-            pygame.draw.circle(
-                screen,
-                (255, 0, 255),
-                (int(target[0]), int(target[1])),
-                7
-            )
+                angle_difference = (
+                    obstacle_angle - car.heading + 180
+                ) % 360 - 180
+
+                avoid_direction = -0.25 if angle_difference >= 0 else 0.25
+
+            if obstacle_state == "AVOIDING":
+                target = (
+                    active_obstacle["x"] + 35,
+                    active_obstacle["y"] + 34
+                )
+
+                steer = calculate_steering(car, target)
+                
+
+                if active_obstacle:
+                    passed_obstacle = (
+                        (car.x - active_obstacle["x"]) * math.cos(
+                            math.radians(avoid_heading)
+                        )
+                        +
+                        (car.y - active_obstacle["y"]) * math.sin(
+                            math.radians(avoid_heading)
+                        )               
+                    ) > active_obstacle["radius"] + 15
+
+                    if passed_obstacle:
+                        obstacle_state = "RETURNING"
+
+            elif obstacle_state == "RETURNING":
+                target = get_lookahead_point(
+                    path_points,
+                    last_path_index,
+                    lookahead=1
+                )
+
+                steer = calculate_steering(car, target)
+
+                nearest_point = path_points[last_path_index]
+
+                distance_to_path = math.hypot(
+                    car.x - nearest_point[0],
+                    car.y - nearest_point[1]
+                )
+
+                if distance_to_path < 18 and abs(steer) < 0.15:
+                    obstacle_state = "NORMAL"
+                    active_obstacle = None
+                    avoid_direction = 0.0
+
+            else:
+                target = get_lookahead_point(
+                    path_points,
+                    last_path_index,
+                    lookahead=15
+                )  
+
+                steer = calculate_steering(car, target)
+
+            
         else:
             steer = keyboard_steer()
         if autopilot and not line_lost:
@@ -456,7 +588,14 @@ def main():
             frames_off_line += 1
 
         screen.blit(visual_track, (0, 0))
-        if autopilot:
+        for obstacle in obstacles:
+            pygame.draw.circle(
+                screen,
+                OBSTACLE_COLOR,
+                (obstacle["x"], obstacle["y"]),
+                obstacle["radius"]
+            )
+        if autopilot and target is not None:
             pygame.draw.circle(
                 screen,
                 (255, 0, 255),
@@ -489,9 +628,12 @@ def main():
 
         hud_lines = [
             status,
+            f"Speed: {car.speed:.1f}",
             f"Steer: {steer:+.2f} | Frames off line: {frames_off_line}",
             f"Average Wobble: {average_wobble:.3f} | Laps: {lap_count}",
-            f"Last lap: {last_lap_time:.2f}s"
+            f"Last lap: {last_lap_time:.2f}s",
+            f"Obstacle State: {obstacle_state}",
+            f"Obstacle Distance: {math.hypot(car.x - active_obstacle['x'], car.y - active_obstacle['y']):.1f}" if active_obstacle else "Obstacle Distance: None"
         ]
 
         for i, line in enumerate(hud_lines):
@@ -506,7 +648,7 @@ def main():
                 True,
                 (245, 245, 245)
             ),
-            (12, 112)
+            (12, HEIGHT - 30)
         )
 
         pygame.display.flip()
